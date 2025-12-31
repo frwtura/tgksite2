@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seu Perfil • Guns.Lol Style</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow-x: hidden;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1a3e 50%, #16213e 100%);
+            color: #fff;
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="6" fill="%23ff006e"/><circle cx="16" cy="16" r="12" fill="none" stroke="%23ff006e" stroke-width="1"/></svg>') 16 16, auto;
+        }
+
+        /* ===== BACKGROUND COM IMAGEM/VÍDEO ===== */
+        .background-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            overflow: hidden;
+        }
+
+        .bg-image {
+            width: 100%;
+            height: 100%;
+            background: url('https://images.unsplash.com/photo-1555682572-5ff12fe27aab?w=1200&h=800&fit=crop') center/cover;
+            filter: blur(8px) brightness(0.4);
+            object-fit: cover;
+        }
+
+        .bg-video {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            min-width: 100%;
+            min-height: 100%;
+            filter: blur(8px) brightness(0.3);
+            object-fit: cover;
+            display: none;
+        }
+
+        /* Overlay escuro sobre o background */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, rgba(10, 14, 39, 0.4), rgba(0, 0, 0, 0.8));
+            z-index: -1;
+        }
+
+        /* ===== CANVAS PARA EFEITO DE PARTÍCULAS ===== */
+        #particleCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* ===== CONTAINER PRINCIPAL ===== */
+        .container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px 20px;
+            z-index: 10;
+            position: relative;
+        }
+
+        /* ===== PROFILE SECTION ===== */
+        .profile {
+            text-align: center;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .avatar-container {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            margin: 0 auto 30px;
+        }
+
+        .avatar {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff006e, #00d9ff);
+            padding: 4px;
+            position: relative;
+            box-shadow: 0 0 30px #ff006e, 0 0 60px #ff006e;
+            animation: glowPulse 3s ease-in-out infinite;
+        }
+
+        .avatar::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: conic-gradient(#ff006e, #00d9ff, #ff006e);
+            animation: spin 8s linear infinite;
+            z-index: -1;
+        }
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid rgba(0, 217, 255, 0.3);
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Badge (verificado, owner, etc) */
+        .badge {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, #ff006e, #ffbe0b);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 0 15px #ff006e;
+            animation: bounce 2s infinite;
+        }
+
+        .username {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin: 20px 0 10px;
+            text-shadow: 0 0 20px #ff006e, 0 0 40px #ff006e;
+            letter-spacing: 1px;
+            animation: glowText 2s ease-in-out infinite;
+        }
+
+        .bio {
+            font-size: 1.1rem;
+            color: #a0aec0;
+            margin-bottom: 40px;
+            max-width: 500px;
+            line-height: 1.6;
+            text-shadow: 0 0 10px rgba(255, 0, 110, 0.3);
+        }
+
+        /* ===== BOTÕES DE LINKS ===== */
+        .links-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-width: 350px;
+            width: 100%;
+            margin-bottom: 40px;
+        }
+
+        .link-button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 15px 25px;
+            border-radius: 50px;
+            border: 2px solid transparent;
+            background: linear-gradient(135deg, rgba(255, 0, 110, 0.15), rgba(0, 217, 255, 0.15));
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .link-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .link-button:hover::before {
+            left: 100%;
+        }
+
+        .link-button:hover {
+            transform: translateY(-4px) scale(1.05);
+            box-shadow: 0 0 20px #ff006e, 0 0 40px #ff006e;
+            border-color: #ff006e;
+            background: linear-gradient(135deg, rgba(255, 0, 110, 0.3), rgba(0, 217, 255, 0.3));
+        }
+
+        .link-button i {
+            font-size: 1.3rem;
+            min-width: 25px;
+        }
+
+        /* Cores específicas para cada rede social */
+        .btn-twitter:hover { box-shadow: 0 0 20px #1DA1F2, 0 0 40px #1DA1F2; }
+        .btn-instagram:hover { box-shadow: 0 0 20px #E4405F, 0 0 40px #E4405F; }
+        .btn-discord:hover { box-shadow: 0 0 20px #5865F2, 0 0 40px #5865F2; }
+        .btn-tiktok:hover { box-shadow: 0 0 20px #25F4EE, 0 0 40px #25F4EE; }
+        .btn-spotify:hover { box-shadow: 0 0 20px #1DB954, 0 0 40px #1DB954; }
+        .btn-youtube:hover { box-shadow: 0 0 20px #FF0000, 0 0 40px #FF0000; }
+        .btn-twitch:hover { box-shadow: 0 0 20px #9146FF, 0 0 40px #9146FF; }
+        .btn-github:hover { box-shadow: 0 0 20px #fff, 0 0 40px #fff; }
+
+        /* ===== CONTROLE DE MÚSICA ===== */
+        .music-control {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 20;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .music-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff006e, #00d9ff);
+            border: none;
+            color: #fff;
+            cursor: pointer;
+            font-size: 1.3rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px #ff006e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .music-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 25px #ff006e;
+        }
+
+        .music-status {
+            font-size: 0.9rem;
+            color: #a0aec0;
+            margin-right: 5px;
+        }
+
+        /* ===== FOOTER COM CONTADOR DE VISITAS ===== */
+        .footer {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            z-index: 20;
+            font-size: 0.85rem;
+            color: #a0aec0;
+            text-shadow: 0 0 10px rgba(255, 0, 110, 0.3);
+        }
+
+        .visit-counter {
+            display: inline-block;
+            padding: 8px 15px;
+            background: rgba(255, 0, 110, 0.1);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 0, 110, 0.3);
+            margin-top: 5px;
+            font-weight: 600;
+        }
+
+        /* ===== ANIMATIONS ===== */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes glowPulse {
+            0%, 100% {
+                box-shadow: 0 0 30px #ff006e, 0 0 60px #ff006e;
+            }
+            50% {
+                box-shadow: 0 0 40px #ff006e, 0 0 80px #ff006e;
+            }
+        }
+
+        @keyframes glowText {
+            0%, 100% {
+                text-shadow: 0 0 20px #ff006e, 0 0 40px #ff006e;
+            }
+            50% {
+                text-shadow: 0 0 30px #00d9ff, 0 0 50px #ff006e;
+            }
+        }
+
+        @keyframes spin {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes bounce {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.1);
+            }
+        }
+
+        /* ===== RESPONSIVO ===== */
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px 15px;
+            }
+
+            .avatar-container {
+                width: 140px;
+                height: 140px;
+            }
+
+            .username {
+                font-size: 2rem;
+            }
+
+            .bio {
+                font-size: 0.95rem;
+            }
+
+            .links-container {
+                max-width: 100%;
+            }
+
+            .link-button {
+                padding: 12px 20px;
+                font-size: 0.95rem;
+            }
+
+            .music-control {
+                bottom: 20px;
+                right: 20px;
+            }
+
+            .footer {
+                bottom: 10px;
+                left: 10px;
+                font-size: 0.75rem;
+            }
+
+            .badge {
+                width: 35px;
+                height: 35px;
+                font-size: 18px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .avatar-container {
+                width: 120px;
+                height: 120px;
+            }
+
+            .username {
+                font-size: 1.7rem;
+            }
+
+            .bio {
+                font-size: 0.9rem;
+                margin-bottom: 25px;
+            }
+
+            .link-button {
+                padding: 10px 18px;
+                font-size: 0.9rem;
+                gap: 8px;
+            }
+
+            .link-button i {
+                font-size: 1.1rem;
+            }
+
+            .music-control {
+                gap: 5px;
+            }
+
+            .music-status {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Background -->
+    <div class="background-container">
+        <div class="bg-image"></div>
+        <video class="bg-video" autoplay muted loop playsinline></video>
+    </div>
+    <div class="overlay"></div>
+
+    <!-- Canvas para partículas -->
+    <canvas id="particleCanvas"></canvas>
+
+    <!-- Conteúdo Principal -->
+    <div class="container">
+        <div class="profile">
+            <!-- Avatar com Badge -->
+            <div class="avatar-container">
+                <div class="avatar">
+                    <img src="https://via.placeholder.com/180/ff006e/000000?text=SEU+AVATAR" alt="Avatar">
+                </div>
+                <div class="badge">✨</div>
+            </div>
+
+            <!-- Nome e Bio -->
+            <h1 class="username">Seu Nome Aqui</h1>
+            <p class="bio">🎮 Coloque sua bio aqui | Gamer | Creator | Vibes alternativas 😎</p>
+
+            <!-- Links de Redes Sociais -->
+            <div class="links-container">
+                <!-- TWITTER / X -->
+                <a href="https://twitter.com/" class="link-button btn-twitter" target="_blank">
+                    <i class="fab fa-x-twitter"></i>
+                    Twitter / X
+                </a>
+
+                <!-- INSTAGRAM -->
+                <a href="https://instagram.com/" class="link-button btn-instagram" target="_blank">
+                    <i class="fab fa-instagram"></i>
+                    Instagram
+                </a>
+
+                <!-- TIKTOK -->
+                <a href="https://tiktok.com/" class="link-button btn-tiktok" target="_blank">
+                    <i class="fab fa-tiktok"></i>
+                    TikTok
+                </a>
+
+                <!-- DISCORD -->
+                <a href="https://discord.com/" class="link-button btn-discord" target="_blank">
+                    <i class="fab fa-discord"></i>
+                    Discord
+                </a>
+
+                <!-- SPOTIFY -->
+                <a href="https://spotify.com/" class="link-button btn-spotify" target="_blank">
+                    <i class="fab fa-spotify"></i>
+                    Spotify
+                </a>
+
+                <!-- YOUTUBE -->
+                <a href="https://youtube.com/" class="link-button btn-youtube" target="_blank">
+                    <i class="fab fa-youtube"></i>
+                    YouTube
+                </a>
+
+                <!-- TWITCH -->
+                <a href="https://twitch.tv/" class="link-button btn-twitch" target="_blank">
+                    <i class="fab fa-twitch"></i>
+                    Twitch
+                </a>
+
+                <!-- GITHUB -->
+                <a href="https://github.com/" class="link-button btn-github" target="_blank">
+                    <i class="fab fa-github"></i>
+                    GitHub
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Controle de Música -->
+    <div class="music-control">
+        <span class="music-status" id="musicStatus">🎵</span>
+        <button class="music-btn" id="musicToggle" title="Ativar/Desativar música">
+            <i class="fas fa-volume-up"></i>
+        </button>
+    </div>
+
+    <!-- Footer com Contador de Visitas -->
+    <div class="footer">
+        <div>✨ Visitantes:</div>
+        <div class="visit-counter" id="visitCounter">0</div>
+    </div>
+
+    <!-- Áudio de Fundo -->
+    <audio id="bgMusic" autoplay loop>
+        <!-- Coloque seu link de música aqui -->
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- JavaScript -->
+    <script>
+        // ===== CONFIGURAÇÕES PERSONALIZÁVEIS =====
+        const CONFIG = {
+            // Avatar
+            avatarUrl: 'https://via.placeholder.com/180/ff006e/000000?text=SEU+AVATAR',
+            
+            // Informações do perfil
+            username: 'Seu Nome Aqui',
+            bio: '🎮 Coloque sua bio aqui | Gamer | Creator | Vibes alternativas 😎',
+            
+            // Badge emoji (pode ser ✨, ⭐, 👑, ✅, etc)
+            badgeEmoji: '✨',
+            
+            // Background (imagem ou vídeo)
+            backgroundImage: 'https://images.unsplash.com/photo-1555682572-5ff12fe27aab?w=1200&h=800&fit=crop',
+            // backgroundVideo: 'https://seu-video.com/video.mp4', // Descomente para usar vídeo
+            
+            // Música de fundo
+            musicUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
+            
+            // Links de redes sociais (modifique as URLs)
+            links: [
+                { icon: 'fab fa-x-twitter', text: 'Twitter / X', url: 'https://twitter.com/seu-usuario', class: 'btn-twitter' },
+                { icon: 'fab fa-instagram', text: 'Instagram', url: 'https://instagram.com/seu-usuario', class: 'btn-instagram' },
+                { icon: 'fab fa-tiktok', text: 'TikTok', url: 'https://tiktok.com/@seu-usuario', class: 'btn-tiktok' },
+                { icon: 'fab fa-discord', text: 'Discord', url: 'https://discord.gg/seu-servidor', class: 'btn-discord' },
+                { icon: 'fab fa-spotify', text: 'Spotify', url: 'https://open.spotify.com/user/seu-usuario', class: 'btn-spotify' },
+                { icon: 'fab fa-youtube', text: 'YouTube', url: 'https://youtube.com/@seu-canal', class: 'btn-youtube' },
+                { icon: 'fab fa-twitch', text: 'Twitch', url: 'https://twitch.tv/seu-usuario', class: 'btn-twitch' },
+                { icon: 'fab fa-github', text: 'GitHub', url: 'https://github.com/seu-usuario', class: 'btn-github' },
+            ]
+        };
+
+        // ===== ATUALIZAR CONFIGURAÇÕES NA PÁGINA =====
+        function updateProfile() {
+            // Avatar
+            document.querySelector('.avatar img').src = CONFIG.avatarUrl;
+            
+            // Nome e bio
+            document.querySelector('.username').textContent = CONFIG.username;
+            document.querySelector('.bio').textContent = CONFIG.bio;
+            
+            // Badge
+            document.querySelector('.badge').textContent = CONFIG.badgeEmoji;
+            
+            // Background
+            document.querySelector('.bg-image').style.backgroundImage = `url('${CONFIG.backgroundImage}')`;
+            
+            // Música
+            document.getElementById('bgMusic').src = CONFIG.musicUrl;
+            
+            // Links (será atualizado dinamicamente se necessário)
+        }
+
+        // ===== EFEITO DE PARTÍCULAS (NEVE) =====
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const particles = [];
+        const particleCount = 80;
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height - canvas.height;
+                this.size = Math.random() * 3 + 1;
+                this.speedX = (Math.random() - 0.5) * 2;
+                this.speedY = Math.random() * 2 + 1;
+                this.opacity = Math.random() * 0.5 + 0.3;
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+
+                if (this.y > canvas.height) {
+                    this.y = -10;
+                    this.x = Math.random() * canvas.width;
+                }
+
+                if (this.x > canvas.width) {
+                    this.x = -10;
+                }
+                if (this.x < -10) {
+                    this.x = canvas.width + 10;
+                }
+            }
+
+            draw() {
+                ctx.fillStyle = `rgba(255, 0, 110, ${this.opacity})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Glow
+                ctx.fillStyle = `rgba(0, 217, 255, ${this.opacity * 0.3})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size * 2.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            for (let i = 0; i < particleCount; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            particles.forEach(particle => {
+                particle.update();
+                particle.draw();
+            });
+
+            requestAnimationFrame(animateParticles);
+        }
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        initParticles();
+        animateParticles();
+
+        // ===== CONTADOR DE VISITAS =====
+        function updateVisitCounter() {
+            let visits = localStorage.getItem('visitCount');
+            
+            if (visits === null) {
+                visits = 1;
+            } else {
+                visits = parseInt(visits) + 1;
+            }
+            
+            localStorage.setItem('visitCount', visits);
+            document.getElementById('visitCounter').textContent = visits;
+        }
+
+        // ===== CONTROLE DE MÚSICA =====
+        const bgMusic = document.getElementById('bgMusic');
+        const musicToggle = document.getElementById('musicToggle');
+        let isMusicPlaying = true;
+
+        bgMusic.volume = 0.3; // Reduzir volume para não incomodar
+
+        musicToggle.addEventListener('click', () => {
+            if (isMusicPlaying) {
+                bgMusic.pause();
+                musicToggle.innerHTML = '<i class="fas fa-volume-mute"></i>';
+                isMusicPlaying = false;
+            } else {
+                bgMusic.play().catch(() => {
+                    // Navegador bloqueia autoplay - usuário precisa clicar primeiro
+                    console.log('Autoplay bloqueado pelo navegador');
+                });
+                musicToggle.innerHTML = '<i class="fas fa-volume-up"></i>';
+                isMusicPlaying = true;
+            }
+        });
+
+        // Tentar reproduzir automaticamente (muitos navegadores bloqueiam)
+        bgMusic.play().catch(() => {
+            console.log('Autoplay bloqueado. Clique no botão de música para reproduzir.');
+            musicToggle.innerHTML = '<i class="fas fa-volume-mute"></i>';
+            isMusicPlaying = false;
+        });
+
+        // ===== CURSOR TRAIL (EFEITO VISUAL) =====
+        document.addEventListener('mousemove', (e) => {
+            const x = e.clientX;
+            const y = e.clientY;
+
+            // Criar pequenas partículas no rastro do cursor
+            if (Math.random() > 0.8) {
+                const trail = document.createElement('div');
+                trail.style.position = 'fixed';
+                trail.style.left = x + 'px';
+                trail.style.top = y + 'px';
+                trail.style.width = '5px';
+                trail.style.height = '5px';
+                trail.style.background = 'radial-gradient(circle, #ff006e, #00d9ff)';
+                trail.style.borderRadius = '50%';
+                trail.style.pointerEvents = 'none';
+                trail.style.boxShadow = '0 0 10px #ff006e';
+                trail.style.zIndex = '5';
+                document.body.appendChild(trail);
+
+                let opacity = 1;
+                const interval = setInterval(() => {
+                    opacity -= 0.02;
+                    trail.style.opacity = opacity;
+                    if (opacity <= 0) {
+                        clearInterval(interval);
+                        trail.remove();
+                    }
+                }, 16);
+            }
+        });
+
+        // ===== INICIALIZAR PÁGINA =====
+        updateProfile();
+        updateVisitCounter();
+
+        // Easter egg: Pressione "K" para ativar modo "kiosk"
+        let kMode = false;
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'k' || e.key === 'K') {
+                kMode = !kMode;
+                if (kMode) {
+                    document.querySelector('.footer').style.display = 'none';
+                    document.querySelector('.music-control').style.display = 'none';
+                } else {
+                    document.querySelector('.footer').style.display = 'block';
+                    document.querySelector('.music-control').style.display = 'flex';
+                }
+            }
+        });
+    </script>
+</body>
+</html>
